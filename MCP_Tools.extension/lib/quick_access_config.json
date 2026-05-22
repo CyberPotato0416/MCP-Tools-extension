@@ -1,9 +1,9 @@
 {
     "pipe_types": [
-        "PVC - DWV",
-        "PVC - DWV",
-        "PVC - DWV",
-        "PVC - DWV",
-        "PVC - DWV"
+        "PVC \u4e00\u822c\u6392\u6c34\u7ba1 (D)",
+        "PVC \u6c61\u6c34\u7ba1 (S)",
+        "HDPE \u6c61\u6c34\u4e0b\u6c34\u9053\u7528\u7ba1",
+        "CIP \u6c61\u6c34\u9444\u9435\u7ba1",
+        "CIP \u9444\u9435\u6392\u6c34\u7ba1 (B\u578b-\u76f4\u7ba1)"
     ]
 }

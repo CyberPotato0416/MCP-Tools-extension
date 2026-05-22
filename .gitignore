@@ -30,3 +30,32 @@ desktop.ini
 *.user
 *.sln
 *.docstate
+
+# Temporary DEMO tools
+*DuplicatePipeTypes.pushbutton/
+
+# Scratch folder
+scratch/
+
+# Office temporary files
+~$*.pptx
+~$*.pptm
+~$*.ppt
+~$*.doc
+~$*.docx
+~$*.xls
+~$*.xlsx
+
+# Draw.io backup files
+.*.drawio.bkp
+
+# Slide materials and presentations (GPL-compliant repository cleanup)
+docs/*.pptx
+docs/*.pptm
+docs/*.pdf
+docs/*.bas
+docs/*_Page_*.png
+docs/presentation_draft.md
+
+# Diagrams and drawings
+*.drawio
