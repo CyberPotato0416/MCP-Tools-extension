@@ -1,0 +1,5 @@
+bundle:
+  type: pushbutton
+  title: "擴大\n裁剪框"
+  tooltip: "當視圖有範圍框時，解除範圍框並將裁剪框外擴1000mm，方便直接選取調整範圍框。"
+  author: "CYBERPOTATO0416"
