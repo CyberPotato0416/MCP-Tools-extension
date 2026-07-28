@@ -66,6 +66,15 @@
 | **[Release-as-Knowledge (R2K)](docs/research/r2k-software-release-knowledge.md)** | 文獻回顧 | 借鑒 iThome 鐵人賽研究，探討軟體發布如何作為「知識傳遞」的媒介，解決隱性知識流失問題。 |
 
 ---
-**最新維護日期**：2026-05-17
+
+## 🧩 6. Domain (業務領域定義)
+| 領域文件名稱 | 類型 | 摘要 |
+| :--- | :--- | :--- |
+| **[MEP LEF Mapping Dictionary](domain/mep-lef-mapping-dictionary.md)** | 領域定義 | 借鑒 EDA LEF 概念，定義 BIM Mapping Dictionary 的物理接口與介面匹配規則（如法蘭、Swagelok 與杜邦接頭對照）。 |
+| **[BIM LVS Concept](domain/bim-eda-lvs-concept.md)** | 概念與架構 | 結合 P&ID/PDM、對譯字典與 Revit Family 實現佈局與原理圖對照檢查 (LVS) 驗證的運作邏輯。 |
+| **[Frontmatter Standard](domain/frontmatter-standard.md)** | 規範定義 | Revit MCP 專案的 domain/*.md frontmatter 規範，使 domain 與 skill 結構相容。 |
+
+---
+**最新維護日期**：2026-06-13
 **發布知識台帳**：請參閱 [RELEASE_KNOWLEDGE.md](RELEASE_KNOWLEDGE.md) 以瞭解各版本的研發背景與設計思維。
 **開發指南**：請參閱內部的 [AGENTS.md](AGENTS.md) 以進行 AI 協作開發。

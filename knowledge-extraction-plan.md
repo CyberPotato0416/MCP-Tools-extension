@@ -1,6 +1,7 @@
 # 🚀 pyRevit-MCP-Tools 知識萃取與回送計畫 (Review & Plan)
 
 ## 🔍 1. 現狀落差分析 (Gap Analysis)
+
 本計畫基於對代碼實作庫 (`H:\0_REVIT MCP\pyRevit-MCP-Tools`) 與知識庫 (`H:\0_REVIT MCP\REVIT_MCP_study-main`) 的雙向 Review。
 
 | 功能模組 (來自 pyRevit 工具) | 代碼狀態 | 知識庫對應狀態 (`domain/` 或 `skills/`) | 評估建議 |
@@ -19,6 +20,7 @@
 將上述「空白」的模組，依據其特性轉換為 `REVIT_MCP_study` 內的 **Domain 文獻** 或是 **Agent Skill**。
 
 ### 📌 階段一：提煉高階 AI 技能 (建立 `.agent/skills/`)
+
 這些工具具有極強的實作邏輯，非常適合寫成 SKILL 讓未來的 Agent 學習：
 
 1.  **SKILL: `mep-auto-tagging` (機電自動化標記與精靈編碼)**
@@ -32,6 +34,7 @@
     *   **應用場景**：這是邁向完全「BIM 加工自動化 (CAM)」的殺手級技能。
 
 ### 📌 階段二：沉澱領域知識 (補充 `domain/` 文件)
+
 這些工具偏向架構管理與狀態控制，適合寫成架構說明檔供人類與 Agent 查閱：
 
 1.  **DOC: `template-state-persistence.md` (樣板視圖與狀態持久化研究)**
