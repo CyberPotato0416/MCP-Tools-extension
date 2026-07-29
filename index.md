@@ -72,6 +72,7 @@
 | :--- | :--- | :--- |
 | **[MEP LEF Mapping Dictionary](domain/mep-lef-mapping-dictionary.md)** | 領域定義 | 借鑒 EDA LEF 概念，定義 BIM Mapping Dictionary 的物理接口與介面匹配規則（如法蘭、Swagelok 與杜邦接頭對照）。 |
 | **[BIM LVS Concept](domain/bim-eda-lvs-concept.md)** | 概念與架構 | 結合 P&ID/PDM、對譯字典與 Revit Family 實現佈局與原理圖對照檢查 (LVS) 驗證的運作邏輯。 |
+| **[AutoCAD Dynamic Block Extraction](domain/autocad-dynamic-block-extraction.md)** | 領域定義 | AutoCAD 動態圖塊與屬性增強編輯器資料提取指南，含與 pyRevit 整合連續技。 |
 | **[Frontmatter Standard](domain/frontmatter-standard.md)** | 規範定義 | Revit MCP 專案的 domain/*.md frontmatter 規範，使 domain 與 skill 結構相容。 |
 
 ---
