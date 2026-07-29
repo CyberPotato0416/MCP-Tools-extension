@@ -193,4 +193,20 @@ flowchart LR
 * **Python Console 輸出**：連線 `Drawing1.dwg` 成功掃描 3 個 `ROOM_FINISH_TAG` 圖塊並無印轉化。
 * **Excel 最終表格**：資料精準呈現 5 欄標準位（房間名稱, 房間編號, 樓層粉刷代號, 牆面粉刷代號, 天花板粉刷代號）。
 
+---
+
+## 7. 隨附工具與腳本清單 (Tools & Scripts Toolkit)
+
+本實作案例所使用到的所有 AutoLISP、Python、Batch 與共享參數腳本均已收錄於 repository 內部目錄 [tools/cad_room_finish_extractor/](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/)：
+
+| 檔名 / 工具 | 類型 | 說明 |
+| :--- | :--- | :--- |
+| [make_room_finish_block.lsp](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/make_room_finish_block.lsp) | AutoLISP | 一鍵在 AutoCAD 圖塊資料庫內定義 `ROOM_FINISH_TAG` 標籤圖塊。 |
+| [extract_cad_to_excel.py](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/extract_cad_to_excel.py) | Python | 自動連線 AutoCAD 掃描標籤屬性並美化寫入 Excel 的核心工具。 |
+| [雙擊執行CAD萃取.bat](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/%E9%9B%99%E6%93%8A%E5%9F%B7%E8%A1%8CCAD%E8%90%83%E5%8F%96.bat) | Batch | 雙擊防閃退啟動檔，便於日常維護操作。 |
+| [batch_add_room_params.py](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/batch_add_room_params.py) | pyRevit | 於 Revit 中批次建立「樓層粉刷代號、牆面粉刷代號、天花板粉刷代號」共享參數。 |
+| [import_excel_to_rooms.py](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/import_excel_to_rooms.py) | pyRevit | 讀取萃取後的 Excel 並將粉刷代號寫回 Revit Room Element 的連續技終點。 |
+| [房間粉刷計畫_共享參數.txt](file:///h:/0_REVIT%20MCP/pyRevit-MCP-Tools/tools/cad_room_finish_extractor/%E6%88%BF%E9%96%93%E7%B2%89%E5%88%B7%E8%A8%88%E7%95%AB_%E5%85%B1%E4%BA%AB%E5%8F%83%E6%95%B8.txt) | Shared Param | Revit 共享參數文字檔定義。 |
+
+
 
