@@ -1,0 +1,6 @@
+title: Views
+layout:
+  - CropBox
+  - Levels
+  - Tools
+  - Views

@@ -73,9 +73,11 @@
 | **[MEP LEF Mapping Dictionary](domain/mep-lef-mapping-dictionary.md)** | 領域定義 | 借鑒 EDA LEF 概念，定義 BIM Mapping Dictionary 的物理接口與介面匹配規則（如法蘭、Swagelok 與杜邦接頭對照）。 |
 | **[BIM LVS Concept](domain/bim-eda-lvs-concept.md)** | 概念與架構 | 結合 P&ID/PDM、對譯字典與 Revit Family 實現佈局與原理圖對照檢查 (LVS) 驗證的運作邏輯。 |
 | **[AutoCAD Dynamic Block Extraction](domain/autocad-dynamic-block-extraction.md)** | 領域定義 | AutoCAD 動態圖塊與屬性增強編輯器資料提取指南，含與 pyRevit 整合連續技。 |
+| **[Scope Box Level Bubble Lock](domain/scope-box-level-bubble-lock.md)** | 領域定義 / 問題紀錄 | Revit 樓層/網格標頭氣泡被範圍框 (Scope Box) 強制保護鎖定之運作機制與 API 開發規範。 |
 | **[Frontmatter Standard](domain/frontmatter-standard.md)** | 規範定義 | Revit MCP 專案的 domain/*.md frontmatter 規範，使 domain 與 skill 結構相容。 |
 
 ---
-**最新維護日期**：2026-06-13
+**最新維護日期**：2026-07-31
 **發布知識台帳**：請參閱 [RELEASE_KNOWLEDGE.md](RELEASE_KNOWLEDGE.md) 以瞭解各版本的研發背景與設計思維。
 **開發指南**：請參閱內部的 [AGENTS.md](AGENTS.md) 以進行 AI 協作開發。
+

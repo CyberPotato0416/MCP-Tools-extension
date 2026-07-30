@@ -5,6 +5,17 @@
 2. **Context**: 當時的工程背景與法規考量。
 3. **Implicit Knowledge**: 開發者在實作時的關鍵假設與限制。
 
+## [v1.2] - 2026-07-31
+### 樓層標頭幾何判定與 Scope Box 保護機制 (LevelBubbleToggle & Scope Box Lock)
+
+#### 📝 工程痛點 (Pain Points)
+在剖面/立面視圖中使用三切標頭工具時，部分樓層線因反向繪製（起點在右、終點在左）導致隱藏錯邊；同時，部分樓層因套用範圍框 (Scope Box) 導致標頭氣泡關閉失敗。
+
+#### 💡 知識擷取 (Knowledge Captured)
+- **畫面右向幾何投影 (`RightDirection`)**: 不再使用預設 `End0/End1`，而是將樓層線端點投影至視圖 `RightDirection` 單位向量，確保 100% 依據螢幕實質左右位置切換。
+- **Scope Box 權限防禦**: 受 `Scope Box` (如 `Levels`) 綁定的樓層，Revit API 嚴格禁止個別視圖隱藏氣泡。工具秉持非破壞原則，不抹除模型的 Scope Box 屬性，改為優雅跳過並向使用者進行知識提示。
+- **領域文件**: 詳見 [domain/scope-box-level-bubble-lock.md](domain/scope-box-level-bubble-lock.md)。
+
 ---
 
 ## [v1.1] - 2026-04-24
