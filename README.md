@@ -22,6 +22,7 @@ MCP 研究專案開發，封裝部分功能給無 AGENT-MCP 環境使用者的 p
 
 ## 📺 功能展示
 - **樣板樓層線管理工具**：[觀看操作影片](docs/assets/REVIT-視圖配置擴充功能_樓層線管理.mp4)
+- **多視圖樣板比較器 (ViewTemplateComparator)**：支援多樣板矩陣比對、彩色列印級 Excel 報告 (.xls/.csv) 導出與 Revit Drafting View 圖面說明（[參閱詳細說明文件](MCP_Tools.extension/MCP_Schedules.tab/Views.panel/Views.stack/ViewTemplateComparator.pushbutton/README.md)）
 
 ## 📜 授權協議 (License)
 本專案採用 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 授權釋出。

@@ -7,7 +7,7 @@ import csv
 import datetime
 from Autodesk.Revit.DB import (
     FilteredElementCollector, View, ViewDrafting, ViewFamilyType, ViewFamily,
-    Transaction, TextNote, TextNoteOptions, ElementTypeGroup, XYZ
+    Transaction, TextNote, TextNoteOptions, ElementTypeGroup, XYZ, Level
 )
 from pyrevit import revit, script, forms
 
@@ -21,9 +21,45 @@ def xml_escape(text):
             text = unicode(str(text))
     return text.replace(u"&", u"&amp;").replace(u"<", u"&lt;").replace(u">", u"&gt;").replace(u'"', u"&quot;")
 
-def generate_spreadsheetml_xls(project_name, selected_templates, matrix_data, diff_data):
+def collect_template_level_info(doc, tpl):
     """
-    生成相容於 Microsoft Excel 的 SpreadsheetML (.xls) 檔案，包含精美顏色樣式與多工作表
+    收集視圖樣板所套用的視圖及其樓層白名單 (保留顯示樓層)
+    """
+    all_levels = FilteredElementCollector(doc).OfClass(Level).ToElements()
+    all_levels = sorted(all_levels, key=lambda l: l.Elevation)
+    
+    all_views = FilteredElementCollector(doc).OfClass(View).ToElements()
+    child_views = [v for v in all_views if not v.IsTemplate and v.ViewTemplateId == tpl.Id]
+    
+    sample_view = child_views[0] if child_views else None
+    
+    visible_levels = []
+    hidden_levels = []
+    
+    if sample_view:
+        for lvl in all_levels:
+            try:
+                if lvl.IsHidden(sample_view):
+                    hidden_levels.append(lvl.Name)
+                else:
+                    visible_levels.append(lvl.Name)
+            except Exception:
+                visible_levels.append(lvl.Name)
+    else:
+        visible_levels = [lvl.Name for lvl in all_levels]
+        
+    return {
+        "view_count": len(child_views),
+        "visible_levels": visible_levels,
+        "hidden_levels": hidden_levels,
+        "total_levels": len(all_levels),
+        "all_levels": [l.Name for l in all_levels]
+    }
+
+def generate_spreadsheetml_xls(doc, project_name, selected_templates, tpl_dict, matrix_data, diff_data):
+    """
+    生成相容於 Microsoft Excel 的 SpreadsheetML (.xls) 檔案
+    Tab 1 參考「樣板樓層管理工具 (TemplateLevelManager)」卡片與白名單佈局
     """
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
@@ -68,10 +104,30 @@ def generate_spreadsheetml_xls(project_name, selected_templates, matrix_data, di
     xml.append(u'    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#8EA9DB"/>')
     xml.append(u'   </Borders>')
     xml.append(u'  </Style>')
+    # Tab Label Style (樣板 A, 樣板 B...)
+    xml.append(u'  <Style ss:ID="TabBadge">')
+    xml.append(u'   <Font ss:FontName="Microsoft JhengHei" ss:Size="11" ss:Bold="1" ss:Color="#1F4E78"/>')
+    xml.append(u'   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>')
+    xml.append(u'   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>')
+    xml.append(u'   <Borders>')
+    xml.append(u'    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9D9D9"/>')
+    xml.append(u'    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9D9D9"/>')
+    xml.append(u'   </Borders>')
+    xml.append(u'  </Style>')
     # Normal Cell
     xml.append(u'  <Style ss:ID="Normal">')
     xml.append(u'   <Font ss:FontName="Microsoft JhengHei" ss:Size="10" ss:Color="#000000"/>')
-    xml.append(u'   <Alignment ss:Vertical="Center"/>')
+    xml.append(u'   <Alignment ss:Vertical="Center" ss:WrapText="1"/>')
+    xml.append(u'   <Borders>')
+    xml.append(u'    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E0E0E0"/>')
+    xml.append(u'    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E0E0E0"/>')
+    xml.append(u'   </Borders>')
+    xml.append(u'  </Style>')
+    # Whitelist Cell Style
+    xml.append(u'  <Style ss:ID="WhitelistCell">')
+    xml.append(u'   <Font ss:FontName="Consolas" ss:Size="9.5" ss:Color="#1F4E78"/>')
+    xml.append(u'   <Interior ss:Color="#F9FAFB" ss:Pattern="Solid"/>')
+    xml.append(u'   <Alignment ss:Vertical="Center" ss:WrapText="1"/>')
     xml.append(u'   <Borders>')
     xml.append(u'    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E0E0E0"/>')
     xml.append(u'    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E0E0E0"/>')
@@ -109,51 +165,113 @@ def generate_spreadsheetml_xls(project_name, selected_templates, matrix_data, di
     xml.append(u'  </Style>')
     xml.append(u' </Styles>')
 
+    # Pre-collect level info for each template
+    tpl_level_data = {}
+    for t_name in selected_templates:
+        tpl_obj = tpl_dict[t_name]
+        tpl_level_data[t_name] = collect_template_level_info(doc, tpl_obj)
+
     # -------------------------------------------------------------
-    # Worksheet 1: 執行摘要 (Executive Summary)
+    # Worksheet 1: 視圖樣板動態白名單與樓層總覽 (參考 TemplateLevelManager 設計)
     # -------------------------------------------------------------
-    xml.append(u' <Worksheet ss:Name="執行摘要">')
-    xml.append(u'  <Table ss:ExpandedColumnCount="5" ss:DefaultRowHeight="20">')
-    xml.append(u'   <Column ss:Width="160"/>')
-    xml.append(u'   <Column ss:Width="250"/>')
-    
-    xml.append(u'   <Row ss:Height="30"><Cell ss:StyleID="Title"><Data ss:Type="String">視圖樣板多樣板比較摘要報告</Data></Cell></Row>')
+    xml.append(u' <Worksheet ss:Name="樣板動態白名單總覽">')
+    xml.append(u'  <Table ss:ExpandedColumnCount="8" ss:DefaultRowHeight="22">')
+    xml.append(u'   <Column ss:Width="100"/>') # 樣板標籤 (樣板 A...)
+    xml.append(u'   <Column ss:Width="220"/>') # 樣板名稱
+    xml.append(u'   <Column ss:Width="130"/>') # 領域
+    xml.append(u'   <Column ss:Width="130"/>') # 類型
+    xml.append(u'   <Column ss:Width="100"/>') # 套用視圖數
+    xml.append(u'   <Column ss:Width="300"/>') # 保留顯示樓層 (白名單)
+    xml.append(u'   <Column ss:Width="100"/>') # 隱藏樓層數
+    xml.append(u'   <Column ss:Width="100"/>') # 總樓層數
+
+    xml.append(u'   <Row ss:Height="30"><Cell ss:StyleID="Title"><Data ss:Type="String">視圖樣板動態白名單與樓層管理總覽</Data></Cell></Row>')
     xml.append(u'   <Row><Cell ss:StyleID="Meta"><Data ss:Type="String">專案名稱：' + xml_escape(project_name) + u'</Data></Cell></Row>')
     xml.append(u'   <Row><Cell ss:StyleID="Meta"><Data ss:Type="String">產出時間：' + xml_escape(now_str) + u'</Data></Cell></Row>')
     xml.append(u'   <Row></Row>')
-    
+
+    # Statistics Cards
     xml.append(u'   <Row ss:Height="24">')
-    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">統計指標</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">數值 / 詳細資訊</Data></Cell>')
-    xml.append(u'   </Row>')
-    
-    xml.append(u'   <Row>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">比較樣板數量</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + unicode(len(selected_templates)) + u' 個樣板</Data></Cell>')
-    xml.append(u'   </Row>')
-    
-    xml.append(u'   <Row>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">涵蓋樣板清單</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(u", ".join(selected_templates)) + u'</Data></Cell>')
-    xml.append(u'   </Row>')
-    
-    xml.append(u'   <Row>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">總檢查項目數</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + unicode(len(matrix_data)) + u' 項設定</Data></Cell>')
-    xml.append(u'   </Row>')
-    
-    xml.append(u'   <Row>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">全體一致項目數</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="StatusMatch"><Data ss:Type="String">' + unicode(len(matrix_data) - len(diff_data)) + u' 項 (100% 相同)</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">樣板標籤</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">選擇視圖樣板</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">領域 (Discipline)</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">視圖類型 (ViewType)</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">套用視圖數</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">保留顯示樓層 (白名單)</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">隱藏樓層數</Data></Cell>')
+    xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">總樓層數</Data></Cell>')
     xml.append(u'   </Row>')
 
-    xml.append(u'   <Row>')
-    xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">存在差異項目數</Data></Cell>')
-    xml.append(u'    <Cell ss:StyleID="StatusMismatch"><Data ss:Type="String">' + unicode(len(diff_data)) + u' 項 ⚠️</Data></Cell>')
-    xml.append(u'   </Row>')
-    
+    labels = [chr(65 + idx) for idx in range(len(selected_templates))] # A, B, C...
+    for i, t_name in enumerate(selected_templates):
+        tab_label = u"樣板 " + labels[i]
+        tpl_obj = tpl_dict[t_name]
+        lvl_info = tpl_level_data[t_name]
+        
+        # Get Discipline safely
+        try:
+            disc_str = tpl_obj.Discipline.ToString()
+        except Exception:
+            disc_str = u"N/A"
+            
+        # Get ViewType
+        vtype_str = tpl_obj.ViewType.ToString()
+        
+        # Format whitelist levels
+        wl_str = u", ".join(lvl_info["visible_levels"]) if lvl_info["visible_levels"] else u"(全隱藏)"
+
+        xml.append(u'   <Row ss:Height="26">')
+        xml.append(u'    <Cell ss:StyleID="TabBadge"><Data ss:Type="String">' + xml_escape(tab_label) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(t_name) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(disc_str) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(vtype_str) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + unicode(lvl_info["view_count"]) + u' 張視圖</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="WhitelistCell"><Data ss:Type="String">' + xml_escape(wl_str) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + unicode(len(lvl_info["hidden_levels"])) + u'</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + unicode(lvl_info["total_levels"]) + u'</Data></Cell>')
+        xml.append(u'   </Row>')
+
+    xml.append(u'   <Row></Row>')
+    xml.append(u'   <Row><Cell ss:StyleID="Meta"><Data ss:Type="String">💡 提示：比較矩陣細項與差異高亮請參考「樣板矩陣對照表」與「僅顯示差異項」分頁。</Data></Cell></Row>')
     xml.append(u'  </Table>')
     xml.append(u' </Worksheet>')
+
+    # -------------------------------------------------------------
+    # Individual Worksheets for Each Template (樣板 A, 樣板 B, 樣板 C...)
+    # -------------------------------------------------------------
+    for i, t_name in enumerate(selected_templates):
+        tab_name = u"樣板 " + labels[i] + u" 明細"
+        tpl_obj = tpl_dict[t_name]
+        lvl_info = tpl_level_data[t_name]
+
+        xml.append(u' <Worksheet ss:Name="' + xml_escape(tab_name) + u'">')
+        xml.append(u'  <Table ss:ExpandedColumnCount="4" ss:DefaultRowHeight="20">')
+        xml.append(u'   <Column ss:Width="200"/>')
+        xml.append(u'   <Column ss:Width="250"/>')
+        xml.append(u'   <Column ss:Width="100"/>')
+        
+        xml.append(u'   <Row ss:Height="26"><Cell ss:StyleID="Title"><Data ss:Type="String">樣板 ' + labels[i] + u'：' + xml_escape(t_name) + u'</Data></Cell></Row>')
+        xml.append(u'   <Row><Cell ss:StyleID="Meta"><Data ss:Type="String">視圖類型：' + xml_escape(tpl_obj.ViewType.ToString()) + u'</Data></Cell></Row>')
+        xml.append(u'   <Row></Row>')
+        
+        # Level Whitelist Detail Section
+        xml.append(u'   <Row ss:Height="24">')
+        xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">樓層名稱 (Level)</Data></Cell>')
+        xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">白名單狀態 (Visibility)</Data></Cell>')
+        xml.append(u'   </Row>')
+
+        for lvl_name in lvl_info["all_levels"]:
+            is_vis = lvl_name in lvl_info["visible_levels"]
+            status_str = u"☑ 保留顯示 (白名單)" if is_vis else u"☐ 隱藏 (Off)"
+            cell_st = u"MatchCell" if is_vis else u"Normal"
+            
+            xml.append(u'   <Row>')
+            xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(lvl_name) + u'</Data></Cell>')
+            xml.append(u'    <Cell ss:StyleID="' + cell_st + u'"><Data ss:Type="String">' + xml_escape(status_str) + u'</Data></Cell>')
+            xml.append(u'   </Row>')
+            
+        xml.append(u'  </Table>')
+        xml.append(u' </Worksheet>')
 
     # -------------------------------------------------------------
     # Helper to build matrix worksheets
@@ -174,8 +292,9 @@ def generate_spreadsheetml_xls(project_name, selected_templates, matrix_data, di
         xml.append(u'   <Row ss:Height="26">')
         xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">分組類別</Data></Cell>')
         xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">設定項目 / 類別名稱</Data></Cell>')
-        for t_name in selected_templates:
-            xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">' + xml_escape(t_name) + u'</Data></Cell>')
+        for idx, t_name in enumerate(selected_templates):
+            lbl = u"樣板 " + labels[idx] + u"\n(" + t_name + u")"
+            xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">' + xml_escape(lbl) + u'</Data></Cell>')
         xml.append(u'    <Cell ss:StyleID="Header"><Data ss:Type="String">比對結果</Data></Cell>')
         xml.append(u'   </Row>')
 
@@ -205,10 +324,10 @@ def generate_spreadsheetml_xls(project_name, selected_templates, matrix_data, di
         xml.append(u'  </Table>')
         xml.append(u' </Worksheet>')
 
-    # Worksheet 2: 樣板比較矩陣 (Matrix)
+    # Worksheet: 樣板比較矩陣 (Matrix)
     build_matrix_sheet(u"樣板矩陣對照表", matrix_data)
 
-    # Worksheet 3: 僅顯示差異項 (Differences Only)
+    # Worksheet: 僅顯示差異項 (Differences Only)
     build_matrix_sheet(u"僅顯示差異項", diff_data)
 
     xml.append(u'</Workbook>')
@@ -228,16 +347,33 @@ def main():
     temp_dict = {t.Name: t for t in templates}
     temp_names = sorted(temp_dict.keys())
 
+    # 建立標示視圖類型 [ViewType] 的選單，避免平面與剖面誤選或屬性不合
+    display_items = []
+    item_map = {}
+    for name in temp_names:
+        tpl = temp_dict[name]
+        try:
+            vtype = tpl.ViewType.ToString()
+        except Exception:
+            vtype = "View"
+        label = "[{}] {}".format(vtype, name)
+        display_items.append(label)
+        item_map[label] = name
+
     # 多樣板選擇機制
-    sel_templates = forms.SelectFromList.show(
-        temp_names,
-        title="請選擇要比對的視圖樣板（可複選 2 個以上）",
-        multiselect=True
+    sel_labels = forms.SelectFromList.show(
+        display_items,
+        title="請選擇要比對的視圖樣板（可複選 2 個以上，已標示 [視圖類型]）",
+        multiselect=True,
+        width=540,
+        height=750
     )
 
-    if not sel_templates or len(sel_templates) < 2:
+    if not sel_labels or len(sel_labels) < 2:
         forms.alert("⚠️ 請至少選擇 2 個視圖樣板進行交叉比對！", title="視圖樣板比較器")
         return
+
+    sel_templates = [item_map[lbl] for lbl in sel_labels]
 
     tpl_objs = [temp_dict[name] for name in sel_templates]
 
@@ -245,20 +381,44 @@ def main():
 
     # 1. 基本樣板屬性比對
     # Scale
-    scales = ["1:{}".format(t.Scale) for t in tpl_objs]
-    matrix_data.append(("基本樣板屬性", "視圖比例 (Scale)", scales, len(set(scales)) > 1))
+    scales = []
+    for t in tpl_objs:
+        try:
+            scales.append("1:{}".format(t.Scale))
+        except Exception:
+            scales.append("N/A")
+    if any(s != "N/A" for s in scales):
+        matrix_data.append(("基本樣板屬性", "視圖比例 (Scale)", scales, len(set(scales)) > 1))
 
     # DetailLevel
-    details = [t.DetailLevel.ToString() for t in tpl_objs]
-    matrix_data.append(("基本樣板屬性", "詳細程度 (Detail Level)", details, len(set(details)) > 1))
+    details = []
+    for t in tpl_objs:
+        try:
+            details.append(t.DetailLevel.ToString())
+        except Exception:
+            details.append("N/A")
+    if any(d != "N/A" for d in details):
+        matrix_data.append(("基本樣板屬性", "詳細程度 (Detail Level)", details, len(set(details)) > 1))
 
     # DisplayStyle
-    styles = [t.DisplayStyle.ToString() for t in tpl_objs]
-    matrix_data.append(("基本樣板屬性", "視覺樣式 (Display Style)", styles, len(set(styles)) > 1))
+    styles = []
+    for t in tpl_objs:
+        try:
+            styles.append(t.DisplayStyle.ToString())
+        except Exception:
+            styles.append("N/A")
+    if any(st != "N/A" for st in styles):
+        matrix_data.append(("基本樣板屬性", "視覺樣式 (Display Style)", styles, len(set(styles)) > 1))
 
     # Discipline
-    disciplines = [t.Discipline.ToString() for t in tpl_objs]
-    matrix_data.append(("基本樣板屬性", "專業領域 (Discipline)", disciplines, len(set(disciplines)) > 1))
+    disciplines = []
+    for t in tpl_objs:
+        try:
+            disciplines.append(t.Discipline.ToString())
+        except Exception:
+            disciplines.append("N/A")
+    if any(disp != "N/A" for disp in disciplines):
+        matrix_data.append(("基本樣板屬性", "專業領域 (Discipline)", disciplines, len(set(disciplines)) > 1))
 
     # 2. 類別可見性比對
     categories = doc.Settings.Categories
@@ -301,24 +461,28 @@ def main():
         output.print_table(table_data=table_rows, columns=table_headers)
 
     # -------------------------------------------------------------
-    # 導出 1: 精美 Excel 報告 (.xls)
+    # 導出 1: 精美 Excel 報告 (.xls) - 直接寫入桌面以便於開啟
     # -------------------------------------------------------------
     proj_title = doc.Title if doc.Title else "Revit Project"
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    xls_filename = "Template_Matrix_{}".format(timestamp)
-    xls_path = script.get_document_data_file(xls_filename, "xls")
+    xls_filename = "視圖樣板比較表_{}".format(timestamp)
+    
+    # 取得使用者桌面路徑
+    desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+    if not os.path.exists(desktop_path):
+        desktop_path = script.get_document_data_file("", "")
+        
+    xls_path = os.path.join(desktop_path, xls_filename + ".xls")
+    csv_path = os.path.join(desktop_path, xls_filename + ".csv")
 
-    xls_content = generate_spreadsheetml_xls(proj_title, sel_templates, matrix_data, diff_data)
+    xls_content = generate_spreadsheetml_xls(doc, proj_title, sel_templates, temp_dict, matrix_data, diff_data)
     with open(xls_path, "wb") as f:
         f.write(xls_content.encode("utf-8"))
 
-    output.print_md("📁 **簡報級 Excel 報告 (.xls) 已自動導出至：** `{}`".format(xls_path))
+    output.print_md("📁 **簡報級 Excel 報告 (.xls) 已成功導出至【桌面】：**")
+    output.print_md("`{}`".format(xls_path))
 
-    # -------------------------------------------------------------
     # 導出 2: 標準 CSV 矩陣檔 (.csv)
-    # -------------------------------------------------------------
-    csv_filename = "Template_Matrix_{}".format(timestamp)
-    csv_path = script.get_document_data_file(csv_filename, "csv")
     with open(csv_path, "w") as f:
         writer = csv.writer(f)
         writer.writerow(["Group", "Item"] + sel_templates + ["Result"])
@@ -328,15 +492,24 @@ def main():
 
     output.print_md("📁 **標準 CSV 矩陣檔 (.csv) 已導出至：** `{}`".format(csv_path))
 
-    # -------------------------------------------------------------
-    # 導出 3: Revit 繪圖視圖 (Drafting View)
-    # -------------------------------------------------------------
-    ask_dv = forms.alert(
-        "簡報級 Excel 矩陣報告已匯出！\n\n是否於 Revit 中自動開一張繪圖視圖 (Drafting View) 並產出對照說明文字？",
-        options=["YES - 建立 Drafting View", "NO - 僅觀看螢幕報告與 Excel"]
+    # 提示使用者並提供直接開啟 Excel / 開啟桌面資料夾選項
+    ask_act = forms.alert(
+        "✅ 簡報級 Excel 比較報告已成功匯出至【桌面】！\n\n檔名：" + xls_filename + ".xls\n路徑：" + xls_path + "\n\n請選擇您接下來要執行的操作：",
+        title="Excel 匯出成功",
+        options=["🟢 1. 綠色按鈕：立即在 Excel 中開啟報告", "📁 2. 開啟桌面資料夾", "📄 3. 自動建立 Revit Drafting View", "❌ 4. 關閉"]
     )
 
-    if ask_dv == "YES - 建立 Drafting View":
+    if ask_act and ask_act.startswith("🟢"):
+        try:
+            os.startfile(xls_path)
+        except Exception as ex:
+            forms.alert("無法自動開啟 Excel，請直接至桌面開啟檔案：\n" + str(ex))
+    elif ask_act and ask_act.startswith("📁"):
+        try:
+            os.system('explorer /select,"' + xls_path + '"')
+        except Exception:
+            pass
+    elif ask_act and ask_act.startswith("📄"):
         vft_col = FilteredElementCollector(doc).OfClass(ViewFamilyType).ToElements()
         dv_types = [vt for vt in vft_col if vt.ViewFamily == ViewFamily.Drafting]
         

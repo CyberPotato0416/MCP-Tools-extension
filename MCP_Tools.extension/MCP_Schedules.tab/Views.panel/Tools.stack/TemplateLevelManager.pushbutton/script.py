@@ -24,8 +24,8 @@ class TemplateLevelManager(forms.WPFWindow):
     def __init__(self):
         forms.WPFWindow.__init__(self, XAML_FILE)
         self.title = "樣板樓層管理工具"
-        self.Width = 400
-        self.Height = 500
+        self.Width = 540
+        self.Height = 850
         
         self._doc = revit.doc
         self._config_path = os.path.join(os.path.dirname(__file__), "template_config.json")

@@ -1,2 +1,2 @@
 title: ViewTemplateComparator
-doc: 比較兩種目標視圖樣板之設定差異，可導出 CSV 並開立 Drafting View 圖面說明
+doc: 多視圖樣板比對工具，支援多樣板矩陣比較、彩色列印級 Excel 報告 (.xls/.csv) 導出與 Revit Drafting View 圖面說明
