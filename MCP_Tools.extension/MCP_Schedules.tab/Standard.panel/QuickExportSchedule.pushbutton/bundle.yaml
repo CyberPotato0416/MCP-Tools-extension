@@ -1,0 +1,3 @@
+title: "明細表匯出"
+tooltip: "自動辨識當前頁面並迅速匯出常用的明細表至外部 Excel/CSV（自動 UTF-8 BOM 補全無亂碼）。"
+author: "Jerry / Antigravity"
