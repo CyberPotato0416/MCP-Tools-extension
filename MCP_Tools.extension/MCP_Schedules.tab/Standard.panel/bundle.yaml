@@ -1,1 +1,5 @@
-title: Standard
+title: "明細數據管理"
+layout:
+  - Schedules.stack
+  - QuickExportSchedule
+  - Imports.stack

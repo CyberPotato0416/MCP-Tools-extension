@@ -1,0 +1,166 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="平面圖分區切圖 (Plan Grid Splitter)" Height="560" Width="500"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize" Background="#F8F9FA"
+        FontFamily="Microsoft JhengHei, Segoe UI">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#2D3748"/>
+        </Style>
+        <Style TargetType="GroupBox">
+            <Setter Property="BorderBrush" Value="#CBD5E0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+    </Window.Resources>
+    
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#1A365D" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="📐 平面圖分區切圖工具 (Plan Grid Splitter)" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                <TextBlock x:Name="ActiveViewText" Text="當前視圖：載入中..." FontSize="11" Foreground="#CBD5E0" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Mode Tab Control -->
+        <TabControl Grid.Row="1" Background="White" BorderBrush="#CBD5E0" Padding="10">
+            <!-- Mode 1: Matrix Split -->
+            <TabItem Header="矩陣等分模式">
+                <StackPanel Margin="0,10,0,0">
+                    <TextBlock Text="依當前視圖 CropBox 或邊界，均分為 N 欄 x M 列區域：" FontSize="12" Foreground="#4A5568" Margin="0,0,0,10"/>
+                    
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="X 向分區數 (欄):" VerticalAlignment="Center" FontSize="13"/>
+                        <TextBox x:Name="MatrixColsTxt" Grid.Row="0" Grid.Column="1" Text="3" Padding="4" Height="26" VerticalContentAlignment="Center"/>
+                        
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Y 向分區數 (列):" VerticalAlignment="Center" FontSize="13" Margin="0,10,0,0"/>
+                        <TextBox x:Name="MatrixRowsTxt" Grid.Row="1" Grid.Column="1" Text="2" Padding="4" Height="26" VerticalContentAlignment="Center" Margin="0,10,0,0"/>
+                    </Grid>
+
+                    <Border Background="#EDF2F7" CornerRadius="4" Padding="8" Margin="0,10,0,0">
+                        <TextBlock Text="💡 系統將自動抓取當前視圖的幾何邊界，均分為 3x2 共 6 個切割分區。" FontSize="11" Foreground="#4A5568" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Mode 2: By Revit Grids -->
+            <TabItem Header="依軸網分割">
+                <StackPanel Margin="0,10,0,0">
+                    <TextBlock Text="掃描當前平面圖可見之 Revit 軸網，按軸線區間切割：" FontSize="12" Foreground="#4A5568" Margin="0,0,0,10"/>
+                    
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBlock Grid.Column="0" Text="軸網跨度 (軸線數):" VerticalAlignment="Center" FontSize="13"/>
+                        <TextBox x:Name="GridStepTxt" Grid.Column="1" Text="2" Padding="4" Height="26" VerticalContentAlignment="Center"/>
+                    </Grid>
+
+                    <Border Background="#EBF8FF" BorderBrush="#90CDF4" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="GridScanStatusTxt" Text="🔍 軸網偵測狀態：正在掃描視圖內軸線..." FontSize="12" FontWeight="Bold" Foreground="#2B6CB0"/>
+                            <TextBlock Text="說明：每 2 條軸線切一區（如 A-C, C-E...），子視圖名稱自動附加軸網代號。" FontSize="11" Foreground="#4A5568" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Mode 3: Custom / Preset Coords -->
+            <TabItem Header="自訂 / 預設座標">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10,0,0">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="選擇座標檔:" VerticalAlignment="Center" FontSize="13"/>
+                            <ComboBox x:Name="PresetCombo" Grid.Column="1" Height="26" SelectionChanged="OnPresetSelectionChanged">
+                                <ComboBoxItem Content="F2 廠房歷史座標預設 (F2 Plant Coords)" IsSelected="True"/>
+                                <ComboBoxItem Content="自訂座標序列 (Custom Coordinates)"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <TextBlock Text="X 軸座標 (以逗號分隔, 單位: feet):" FontSize="12" Margin="0,4,0,2"/>
+                        <TextBox x:Name="CustomXCoordsTxt" Height="45" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+
+                        <TextBlock Text="Y 軸座標 (以逗號分隔, 單位: feet):" FontSize="12" Margin="0,8,0,2"/>
+                        <TextBox x:Name="CustomYCoordsTxt" Height="45" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="跨度 (Step):" VerticalAlignment="Center" FontSize="13"/>
+                            <TextBox x:Name="CustomStepTxt" Grid.Column="1" Text="2" Padding="4" Height="24"/>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Common Settings Block -->
+        <GroupBox Grid.Row="2" Header="通用切圖與視圖設定" Margin="0,10,0,10">
+            <StackPanel>
+                <Grid Margin="0,4,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="邊界重疊外擴 (mm):" VerticalAlignment="Center" FontSize="12"/>
+                    <TextBox x:Name="OffsetMarginTxt" Grid.Column="1" Text="1000" Padding="4" Height="24" VerticalContentAlignment="Center"/>
+                </Grid>
+
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="複製視圖類型:" VerticalAlignment="Center" FontSize="12"/>
+                    <ComboBox x:Name="DuplicateTypeCombo" Grid.Column="1" Height="24" SelectedIndex="0">
+                        <ComboBoxItem Content="從屬視圖 (As Dependent)"/>
+                        <ComboBoxItem Content="帶細節複製 (Duplicate with Detailing)"/>
+                        <ComboBoxItem Content="獨立複製 (Duplicate)"/>
+                    </ComboBox>
+                </Grid>
+
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="視圖命名格式:" VerticalAlignment="Center" FontSize="12"/>
+                    <TextBox x:Name="ViewNamePatternTxt" Grid.Column="1" Text="{ActiveView}-分區{Index}" Padding="4" Height="24" VerticalContentAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
+            <Button Content="執行切圖" Width="100" Height="32" Background="#2B6CB0" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="0,0,10,0" Click="OnExecuteSplit"/>
+            <Button Content="取消" Width="80" Height="32" Background="#E2E8F0" Foreground="#2D3748" BorderThickness="0" Click="OnCancel"/>
+        </StackPanel>
+    </Grid>
+</Window>

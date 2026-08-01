@@ -5,31 +5,33 @@ __doc__    = "柱線、樓高與原點基準紀錄與偏離檢查工具 (點擊�
 import json
 import os
 from Autodesk.Revit.DB import (
-    FilteredElementCollector, Grid, Level, BuiltInCategory, BuiltInParameter
+    FilteredElementCollector, Grid, Level, BasePoint, BuiltInCategory, BuiltInParameter
 )
 from pyrevit import revit, script, forms
 
 doc = revit.doc
 config_dir = script.get_document_data_file("grid_level_baseline", "json")
 
+def _read_basepoint(element, label, data):
+    """Helper: 從 BasePoint 元素讀取 E/N/Elev，寫入 data dict。"""
+    def safe_get(bip):
+        param = element.get_Parameter(bip)
+        return param.AsDouble() * 304.8 if param is not None else 0.0
+    data[label] = {
+        "E":    round(safe_get(BuiltInParameter.BASEPOINT_EASTWEST_PARAM), 2),
+        "N":    round(safe_get(BuiltInParameter.BASEPOINT_NORTHSOUTH_PARAM), 2),
+        "Elev": round(safe_get(BuiltInParameter.BASEPOINT_ELEVATION_PARAM), 2)
+    }
+
 def get_base_point_data():
-    bp_col = FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_ProjectBasePoint).ToElements()
-    sp_col = FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_SharedBasePoint).ToElements()
-    
+    """使用 BasePoint 類別收集專案基點與測量點，以 IsShared 屬性區分。"""
+    all_bp = FilteredElementCollector(doc).OfClass(BasePoint).ToElements()
     data = {}
-    if bp_col:
-        bp = bp_col[0]
-        p_ew = bp.get_Parameter(BuiltInParameter.BASEPOINT_EASTWEEK_PARAM).AsDouble() * 304.8
-        p_ns = bp.get_Parameter(BuiltInParameter.BASEPOINT_NORTHSOUTH_PARAM).AsDouble() * 304.8
-        p_elev = bp.get_Parameter(BuiltInParameter.BASEPOINT_ELEVATION_PARAM).AsDouble() * 304.8
-        data["ProjectBasePoint"] = {"E": round(p_ew, 2), "N": round(p_ns, 2), "Elev": round(p_elev, 2)}
-        
-    if sp_col:
-        sp = sp_col[0]
-        s_ew = sp.get_Parameter(BuiltInParameter.BASEPOINT_EASTWEEK_PARAM).AsDouble() * 304.8
-        s_ns = sp.get_Parameter(BuiltInParameter.BASEPOINT_NORTHSOUTH_PARAM).AsDouble() * 304.8
-        s_elev = sp.get_Parameter(BuiltInParameter.BASEPOINT_ELEVATION_PARAM).AsDouble() * 304.8
-        data["SurveyPoint"] = {"E": round(s_ew, 2), "N": round(s_ns, 2), "Elev": round(s_elev, 2)}
+    for bp in all_bp:
+        if bp.IsShared:
+            _read_basepoint(bp, "SurveyPoint", data)
+        else:
+            _read_basepoint(bp, "ProjectBasePoint", data)
     return data
 
 def get_levels_data():

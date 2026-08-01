@@ -1,6 +1,5 @@
-title: Views
+title: "視圖與樓層"
 layout:
-  - CropBox
-  - Levels
-  - Tools
-  - Views
+  - CropBox.stack
+  - Levels.stack
+  - Views.stack

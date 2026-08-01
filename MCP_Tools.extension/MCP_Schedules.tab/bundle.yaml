@@ -1,0 +1,8 @@
+title: "MCP Schedules"
+layout:
+  - Standard.panel
+  - QuickAccess.panel
+  - CustomMark.panel
+  - Views.panel
+  - Documentation.panel
+  - Development.panel
