@@ -2,6 +2,9 @@
 
 本倉庫存放由 Jerry / Antigravity 開發的私人機電自動化工具集 (pyRevit Extension)。這些工具旨在優化 BIM 建模與交付效率，並嚴格遵循 MCP 專案協議。
 
+> 🎯 **目的導向開發矩陣與檢查表**：
+> - 詳見工作區全域矩陣：[DEVELOPMENT_MATRIX.md](file:///h:/0_REVIT MCP/DEVELOPMENT_MATRIX.md)
+
 ---
 
 ## 📺 1. Views (視圖管理)
@@ -38,8 +41,22 @@
 ## ⚡ 4. Standard / Schedules (工程標準化)
 | 工具名稱 | 版本 | 功能簡介 |
 | :--- | :--- | :--- |
+| **ExportFamilyTypes** | v2.0 | **族群與類型匯出器** (100% C# API 對齊)。3 大品類頁籤 (模型/標註/系統)、3 欄排序、勾選記憶、.txt 類型目錄與 .xlsx 多 Sheet 匯出。 |
+| **ExcelBatchImporter** | v2.0 | **Excel 雙向導寫預檢** (100% C# API 對齊)。讀取 Excel 進行 DryRun 異動預檢，提供紅綠對比、參數寫回與類型新建。 |
 | **Create Schedules**| v1.0 | 建立標準明細表。一鍵生成 MCP V1.1 採購明細表。 |
 | **Quick Pipe Set** | v1.0 | 常用管材設定。配置頂部功能區的 5 個常用管材快選按鈕。 |
+| **BeamPenetrationScanner** | v1.0 | **梁穿孔套管掃描器**。掃描當前視圖機電管線穿透結構梁之位置，計算 d/H 比率與合規判定。 |
+| **DWGStructureImporter** | v1.0 | **DWG 結構轉換器**。解析 DWG 連結檔之 S-COL / S-BEAM 圖層並自動批次建置 Revit 原生梁柱。 |
+
+---
+
+## 🛠️ 5. Development & Utilities (視圖剖面與系統維護)
+| 工具名稱 | 版本 | 功能簡介 |
+| :--- | :--- | :--- |
+| **SectionIsolator** | v2.0 | **剖面隔離檢視器** (100% C# API 對齊)。選取圖元自動建立剖面視圖、緊束 CropBox 與獨佔隔離。 |
+| **PDFPrintSettingsComparator** | v2.0 | **PDF/列印設定比對器** (100% C# API 對齊)。掃描與比對專案內所有 PDF 匯出設定與列印設定檔，產出 QA/QC 差異對照表。 |
+| **ProjectTransfer** | v2.0 | **專案標準跨檔轉移** (100% C# API 對齊)。支援跨開啟 Revit 專案檔案複製/轉移視圖樣板與專案標準。 |
+| **ReadmeLog** | v2.0 | **使用說明與開發 Log** (100% C# API 對齊)。Ribbon 最右側圖形化 Changelog 與對齊憲章彈出視窗。 |
 
 ---
 
