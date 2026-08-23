@@ -1,0 +1,5 @@
+title: "剖面快照與復刻"
+tooltip: "跨專案剖面幾何快照匯出與復刻工具集"
+layout:
+  - ExportSectionSnapshot
+  - ImportSectionSnapshot

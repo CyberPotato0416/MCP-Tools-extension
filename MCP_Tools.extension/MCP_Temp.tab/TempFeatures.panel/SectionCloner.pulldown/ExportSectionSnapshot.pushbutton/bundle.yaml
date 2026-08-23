@@ -1,0 +1,2 @@
+title: "匯出剖面快照"
+tooltip: "將剖面幾何（原點、軸向向量、CropBox 長寬深度、相對 A1 柱心及 GL 樓層位移）匯出為 SectionSnapshot.json。"

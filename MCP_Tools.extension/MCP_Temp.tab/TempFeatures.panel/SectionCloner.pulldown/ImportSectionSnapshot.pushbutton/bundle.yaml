@@ -1,0 +1,2 @@
+title: "跨專案復刻剖面"
+tooltip: "讀取 SectionSnapshot.json 快照檔，依目標專案之 A1 柱心及 GL 樓層基準平移復刻重建 100% 精準剖面與 CropBox。"
