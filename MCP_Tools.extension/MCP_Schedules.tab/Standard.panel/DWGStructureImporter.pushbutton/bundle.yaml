@@ -1,0 +1,2 @@
+title: DWG 結構梁柱轉換
+tooltip: 解析連結/匯入之 DWG 圖面圖層（柱層 S-COL、梁層 S-BEAM），自動預覽與批次建立 Revit 原生結構柱與結構梁。

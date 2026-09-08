@@ -1,0 +1,2 @@
+title: 詳圖標號雙向同步
+tooltip: 雙向同步詳圖元件 (Detail Components) 標號與圖紙 Viewport 之「號碼 ↔ 名稱」，並自動刪除重複標題圖元。

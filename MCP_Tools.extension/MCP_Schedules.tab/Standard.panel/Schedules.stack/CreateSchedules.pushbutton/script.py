@@ -29,7 +29,7 @@ PROTOCOLS = {
 def create_standard_schedule(doc, data):
     """建立明細表並根據協議添加欄位"""
     try:
-        cat_id = DB.ElementId(int(data["Category"]))
+        cat_id = DB.ElementId(data["Category"])
         schedule = DB.ViewSchedule.CreateSchedule(doc, cat_id)
         schedule.Name = data["Name"]
 
@@ -66,7 +66,7 @@ try:
         if success_count > 0:
             forms.alert("成功建立 {} 份標準明細表！".format(success_count), title="執行結果")
         else:
-            forms.alert("未成功建立任何明細表，請查看輸出視窗。", title="執行結果", icon="warning")
+            forms.alert("未成功建立任何明細表，請查看輸出視窗。", title="執行結果")
 
 except Exception as ex:
     forms.alert("程式執行發生嚴重錯誤:\n{}".format(str(ex)), title="Error")

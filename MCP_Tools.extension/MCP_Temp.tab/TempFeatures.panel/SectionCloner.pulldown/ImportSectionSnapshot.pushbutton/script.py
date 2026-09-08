@@ -66,18 +66,17 @@ def find_a1_base_point(doc):
 def find_gl_level(doc):
     """
     檢索目標專案的 GL 樓層高程 (feet)。
+    回傳 (Elevation, Description, GL_Found)
     """
     levels = FilteredElementCollector(doc).OfClass(Level).ToElements()
     if not levels:
-        return 0.0, "預設高程 (0.0)"
+        return 0.0, "未找到任何標高", False
 
     for lvl in levels:
         if "GL" in lvl.Name.upper():
-            return lvl.Elevation, "GL 標高 ({})".format(lvl.Name)
+            return lvl.Elevation, "GL 標高 ({})".format(lvl.Name), True
 
-    sorted_lvls = sorted(levels, key=lambda l: l.Elevation)
-    lowest = sorted_lvls[0]
-    return lowest.Elevation, "最低標高 ({}) [目標檔未找到 GL 標高]".format(lowest.Name)
+    return 0.0, "[未找到 GL 標高]", False
 
 
 def get_unique_view_name(existing_names, proposed_name):
@@ -117,7 +116,23 @@ def import_snapshot():
         return
 
     a1_tgt, a1_desc = find_a1_base_point(doc)
-    gl_tgt, gl_desc = find_gl_level(doc)
+    gl_tgt, gl_desc, gl_found = find_gl_level(doc)
+
+    use_absolute_z = False
+    if not gl_found:
+        opt = forms.alert(
+            "目標專案中未找到名稱包含 'GL' 的標高！\n\n"
+            "請選擇復刻剖面的高程處理方式：\n"
+            "• 1. 依照絕對 Z 高建立：採用快照中的相對 A1 Z 高高程直接繪製。\n"
+            "• 2. 放棄建立：中斷流程，待您手動創立 GL 標高後再執行。",
+            title="未尋獲 GL 標高",
+            options=["1. 依照絕對 Z 高建立", "2. 放棄建立 (取消)"]
+        )
+        if opt == "1. 依照絕對 Z 高建立":
+            use_absolute_z = True
+            gl_desc = "依相對 A1 絕對 Z 高建立 [未找到 GL 標高]"
+        else:
+            return
 
     vft_list = FilteredElementCollector(doc).OfClass(ViewFamilyType).ToElements()
     section_vft = None
@@ -148,7 +163,7 @@ def import_snapshot():
             if rel_a1:
                 target_x = a1_tgt.X + (rel_a1["x"] * MM2FT)
                 target_y = a1_tgt.Y + (rel_a1["y"] * MM2FT)
-                if offset_gl_z is not None and "GL" in gl_desc:
+                if offset_gl_z is not None and gl_found and not use_absolute_z:
                     target_z = gl_tgt + (offset_gl_z * MM2FT)
                 else:
                     target_z = a1_tgt.Z + (rel_a1["z"] * MM2FT)
