@@ -59,3 +59,7 @@ docs/presentation_draft.md
 
 # Diagrams and drawings
 *.drawio
+
+# Release and archive packages
+*.rar
+releases/

@@ -308,7 +308,7 @@ def generate_spreadsheetml_xls(doc, project_name, selected_templates, tpl_dict, 
                 xml.append(u'    <Cell ss:MergeAcross="' + unicode(col_count - 1) + u'" ss:StyleID="GroupHeader"><Data ss:Type="String">▶ [' + xml_escape(cur_grp) + u']</Data></Cell>')
                 xml.append(u'   </Row>')
 
-            xml.append(u'   <Row>')
+            xml.append(u'   <Row ss:OutlineLevel="1">')
             xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(grp) + u'</Data></Cell>')
             xml.append(u'    <Cell ss:StyleID="Normal"><Data ss:Type="String">' + xml_escape(item) + u'</Data></Cell>')
             
@@ -322,6 +322,13 @@ def generate_spreadsheetml_xls(doc, project_name, selected_templates, tpl_dict, 
             xml.append(u'   </Row>')
 
         xml.append(u'  </Table>')
+        xml.append(u'  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">')
+        xml.append(u'   <FreezePanes/>')
+        xml.append(u'   <FrozenNoSplit/>')
+        xml.append(u'   <SplitHorizontal>1</SplitHorizontal>')
+        xml.append(u'   <TopRowBottomPane>1</TopRowBottomPane>')
+        xml.append(u'   <ActivePane>2</ActivePane>')
+        xml.append(u'  </WorksheetOptions>')
         xml.append(u' </Worksheet>')
 
     # Worksheet: 樣板比較矩陣 (Matrix)
@@ -426,6 +433,14 @@ def main():
         if not cat.AllowsVisibilityControl:
             continue
         try:
+            # 排除外部 CAD/DWG 匯入圖檔（原生品類 Id 必小於 0）
+            try:
+                id_val = cat.Id.Value if hasattr(cat.Id, "Value") else cat.Id.IntegerValue
+            except Exception:
+                id_val = -1
+            if id_val > 0 and cat.Parent is None:
+                continue
+
             cat_type = cat.CategoryType.ToString()
             vis_list = []
             for tpl in tpl_objs:

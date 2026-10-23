@@ -42,11 +42,22 @@ model_families = []
 annotation_families = []
 system_families = []
 
+def get_root_category_name(cat):
+    if not cat:
+        return "未分類"
+    curr = cat
+    try:
+        while curr.Parent:
+            curr = curr.Parent
+        return curr.Name
+    except:
+        return cat.Name if hasattr(cat, "Name") else "未分類"
+
 fam_collector = DB.FilteredElementCollector(doc).OfClass(DB.Family).ToElements()
 
 for f in fam_collector:
     try:
-        cat_name = f.FamilyCategory.Name if f.FamilyCategory else "未分類"
+        cat_name = get_root_category_name(f.FamilyCategory) if f.FamilyCategory else "未分類"
         fam_name = f.Name
         type_ids = f.GetFamilySymbolIds()
         type_count = len(type_ids)
@@ -59,22 +70,25 @@ for f in fam_collector:
             model_families.append(item)
     except: pass
 
-# 收集系統族群 (Walls, Floors, Roofs, Ducts, Pipes, etc.)
+# 收集系統族群 (Walls, Floors, Roofs, Ceilings, Ducts, Pipes, Gutters, Fascias, etc.)
 sys_categories = [
     DB.BuiltInCategory.OST_Walls, DB.BuiltInCategory.OST_Floors,
     DB.BuiltInCategory.OST_Roofs, DB.BuiltInCategory.OST_Ceilings,
-    DB.BuiltInCategory.OST_PipeCurves, DB.BuiltInCategory.OST_DuctCurves
+    DB.BuiltInCategory.OST_PipeCurves, DB.BuiltInCategory.OST_DuctCurves,
+    DB.BuiltInCategory.OST_Gutter, DB.BuiltInCategory.OST_RoofFascia,
+    DB.BuiltInCategory.OST_RoofSoffit, DB.BuiltInCategory.OST_EdgeSlab,
+    DB.BuiltInCategory.OST_WallSweeps
 ]
 
 for sys_cat in sys_categories:
     try:
         cat = DB.Category.GetCategory(doc, sys_cat)
-        cat_name = cat.Name if cat else "系統品類"
+        cat_name = get_root_category_name(cat) if cat else "系統品類"
         types = list(DB.FilteredElementCollector(doc).OfCategory(sys_cat).WhereElementIsElementType().ToElements())
         
         fam_groups = {}
         for t in types:
-            fname = t.get_Parameter(DB.BuiltInParameter.ALL_MODEL_FAMILY_NAME).AsString() if t.get_Parameter(DB.BuiltInParameter.ALL_MODEL_FAMILY_NAME) else t.FamilyName if hasattr(t, "FamilyName") else cat_name
+            fname = t.get_Parameter(DB.BuiltInParameter.ALL_MODEL_FAMILY_NAME).AsString() if t.get_Parameter(DB.BuiltInParameter.ALL_MODEL_FAMILY_NAME) else t.FamilyName if hasattr(t, "FamilyName") else (cat.Name if cat else cat_name)
             if fname not in fam_groups:
                 fam_groups[fname] = 0
             fam_groups[fname] += 1
