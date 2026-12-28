@@ -63,3 +63,6 @@ docs/presentation_draft.md
 # Release and archive packages
 *.rar
 releases/
+
+# Local documentation screenshots
+docs/assets/
